@@ -102,3 +102,7 @@ Removed overlapping heading motion, project depth transforms, and contact scalin
 ## Continuous scroll flow (latest)
 
 A new `ScrollFlow` presentation follows native scroll progress with a spring-smoothed vertical lift, a stationary middle reading zone, and a subtle exit. The outer frame retains its layout geometry; only inner contents move. It is applied to the hero copy, section headings, project cards, services, about/experience, and contact. It reverses naturally with upward scrolling. It does not use the earlier sideways heading split, card tilt, or scale entrances. Observer-based reveals skip these blocks to avoid layered animation. Keyboard focus and reduced motion force static, fully opaque content. Component/logic/model tests and the production build pass; fresh physical-device visual motion acceptance is still unverified.
+
+## Expanded workbench view
+
+The scene uses tighter, lower-centered camera framing, fitting back for narrow full-screen windows so the desk stays visible. Expand reuses the existing viewport/canvas and opens native fullscreen when supported, with a viewport-filling fallback otherwise. Close/Escape restores the page; keyboard focus is contained while expanded and returns to its trigger. The lamp, camera, laptop, and project controls remain available. Component tests verify expansion, viewport identity, body scroll locking, Escape, and focus restoration. Build checks pass; native visual fullscreen acceptance remains unverified. Included in the v10.2 release.

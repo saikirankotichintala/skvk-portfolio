@@ -1,5 +1,9 @@
 # Changelog
 
+## v10.2 — 6 December 2026
+
+- Enlarge the workbench framing and add a full-screen view with responsive camera fitting, retained object controls, and keyboard dismissal.
+
 ## v10.1 — 6 December 2026
 
 - Add continuous, reversible scroll motion with a stable reading zone and reduced-motion support.

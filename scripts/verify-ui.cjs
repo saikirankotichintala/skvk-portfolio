@@ -334,6 +334,26 @@ function render() {
       "Dashboards and Python APIs",
     ],
   );
+  // Expanded view reuses its viewport, supports fallback fullscreen and Escape.
+  const sceneViewport = document.querySelector(".studio-viewport");
+  await click(document.querySelector('[aria-label="Expand workbench"]'));
+  assert(document.querySelector('.workbench-expanded[role="dialog"]'));
+  assert.equal(document.querySelector(".studio-viewport"), sceneViewport);
+  assert.equal(document.body.style.overflow, "hidden");
+  await act(async () =>
+    document.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  assert(!document.querySelector(".workbench-expanded"));
+  assert.equal(
+    document.activeElement,
+    document.querySelector('[aria-label="Expand workbench"]'),
+  );
   // Detailed demos remain on case-study views, outside the homepage grid.
   const Tokenizer = require("../src/components/TokenizerDemo.tsx").default;
   await act(async () => root.render(React.createElement(Tokenizer)));

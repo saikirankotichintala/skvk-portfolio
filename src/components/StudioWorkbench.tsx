@@ -12,6 +12,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 import {
+  Maximize2,
+  Minimize2,
   Monitor,
   Camera,
   Sun,
@@ -42,6 +44,20 @@ class Boundary extends Component<
   }
 }
 export default function StudioWorkbench() {
+  const root = useRef<HTMLDivElement>(null),
+    expandButton = useRef<HTMLButtonElement>(null),
+    nativeActive = useRef(false);
+  const [expanded, setExpanded] = useState(false);
+  const closeExpanded = useCallback(() => {
+    setExpanded(false);
+    if (document.fullscreenElement === root.current)
+      void document.exitFullscreen().catch(() => {});
+  }, []);
+  const openExpanded = useCallback(() => {
+    setExpanded(true);
+    sequence.current.skipEntrance = true;
+    void root.current?.requestFullscreen?.().catch(() => {});
+  }, []);
   const guide = useStudioGuide(),
     router = useRouter(),
     reduced = useReducedMotion();
@@ -76,6 +92,54 @@ export default function StudioWorkbench() {
     }
     return () => clearTimeout(timer.current);
   }, []);
+  useEffect(() => {
+    const change = () => {
+      if (document.fullscreenElement === root.current)
+        nativeActive.current = true;
+      else if (nativeActive.current) {
+        nativeActive.current = false;
+        setExpanded(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+  useEffect(() => {
+    if (!expanded) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusButton=expandButton.current;
+    focusButton?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeExpanded();
+      }
+      if (event.key !== "Tab") return;
+      const controls = Array.from(
+        root.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled),a[href]",
+        ) ?? [],
+      );
+      const first = controls[0],
+        last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", key);
+    refresh.current();
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", key);
+      focusButton?.focus();
+      refresh.current();
+    };
+  }, [expanded, closeExpanded]);
   const onReady = useCallback(() => {
     sequence.current.readyAt = performance.now();
     setReady(true);
@@ -138,6 +202,7 @@ export default function StudioWorkbench() {
   }, [ready, enabled, supported, guide.open]);
   const select = useCallback(
     (topic: Topic) => {
+      closeExpanded();
       rememberProjectOrigin(topic);
       clearTimeout(timer.current);
       timer.current = setTimeout(
@@ -145,7 +210,7 @@ export default function StudioWorkbench() {
         reduced ? 0 : 220,
       );
     },
-    [router, reduced],
+    [router, reduced, closeExpanded],
   );
   const objects = [
     { topic: "pharmacy" as Topic, label: "Inventory", icon: Package },
@@ -153,7 +218,15 @@ export default function StudioWorkbench() {
     { topic: "tokenizer" as Topic, label: "Tokenizer", icon: Code2 },
   ];
   return (
-    <div className="studio-workbench choreography-hero">
+    <div
+      ref={root}
+      className={`studio-workbench choreography-hero ${expanded ? "workbench-expanded" : ""}`}
+      role={expanded ? "dialog" : undefined}
+      aria-modal={expanded ? true : undefined}
+      aria-label={
+        expanded ? "Interactive workbench full-screen view" : undefined
+      }
+    >
       <div className="studio-caption">
         <span>
           <i /> SAIKIRAN KOTICHINTALA / INTERACTIVE WORKBENCH
@@ -170,6 +243,18 @@ export default function StudioWorkbench() {
           <Box size={13} />
           {enabled && supported ? "3D on" : "3D off"}
         </button>
+        <button
+          ref={expandButton}
+          className="expand-workbench"
+          onClick={expanded ? closeExpanded : openExpanded}
+          aria-label={
+            expanded ? "Close full-screen workbench" : "Expand workbench"
+          }
+          aria-expanded={expanded}
+        >
+          {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{" "}
+          {expanded ? "Close" : "Expand"}
+        </button>
       </div>
       <div ref={hero} className="studio-viewport" data-workbench-slot="hero">
         <Image
@@ -178,7 +263,7 @@ export default function StudioWorkbench() {
           alt="Saikiran’s brick-built guide and warmly lit workbench with a medicine carton, laptop, and artisan tag"
           fill
           priority
-          sizes="(max-width:760px) 100vw, 55vw"
+          sizes={expanded ? "100vw" : "(max-width:760px) 100vw, 60vw"}
         />
         {supported && enabled && (
           <div
@@ -197,7 +282,10 @@ export default function StudioWorkbench() {
                 topic={guide.topic}
                 sequence={sequence}
                 reduced={Boolean(reduced)}
-                onGuide={() => guide.launch()}
+                onGuide={() => {
+                  closeExpanded();
+                  guide.launch();
+                }}
                 onSelect={select}
                 onReady={onReady}
                 onFailure={onFailure}
@@ -207,35 +295,43 @@ export default function StudioWorkbench() {
           </div>
         )}
       </div>
-      <button className="text-link slot-speech" onClick={() => guide.launch()}>
-        What are you trying to build? <ArrowUpRight size={13} />
-      </button>
-      <button
-        className="text-link lamp-toggle"
-        aria-pressed={lampOn}
-        disabled={!supported || !enabled}
-        onClick={toggleLamp}
-      >
-        <Sun size={14} />
-        {lampOn ? "Turn lamp off" : "Light the lamp"}
-      </button>
-      <button
-        className="text-link camera-trigger"
-        disabled={!supported || !enabled}
-        onClick={() => setCameraShot((value) => value + 1)}
-      >
-        <Camera size={14} />
-        Try camera flash
-      </button>
-      <button
-        className="text-link display-toggle"
-        aria-pressed={computerOn}
-        disabled={!supported || !enabled}
-        onClick={toggleComputer}
-      >
-        <Monitor size={14} />
-        {computerOn ? "Turn display off" : "Turn display on"}
-      </button>
+      <div className="workbench-controls">
+        <button
+          className="text-link slot-speech"
+          onClick={() => {
+            closeExpanded();
+            guide.launch();
+          }}
+        >
+          What are you trying to build? <ArrowUpRight size={13} />
+        </button>
+        <button
+          className="text-link lamp-toggle"
+          aria-pressed={lampOn}
+          disabled={!supported || !enabled}
+          onClick={toggleLamp}
+        >
+          <Sun size={14} />
+          {lampOn ? "Turn lamp off" : "Light the lamp"}
+        </button>
+        <button
+          className="text-link camera-trigger"
+          disabled={!supported || !enabled}
+          onClick={() => setCameraShot((value) => value + 1)}
+        >
+          <Camera size={14} />
+          Try camera flash
+        </button>
+        <button
+          className="text-link display-toggle"
+          aria-pressed={computerOn}
+          disabled={!supported || !enabled}
+          onClick={toggleComputer}
+        >
+          <Monitor size={14} />
+          {computerOn ? "Turn display off" : "Turn display on"}
+        </button>
+      </div>
       <div className="desk-objects">
         {objects.map(({ topic, label, icon: Icon }) => (
           <button key={topic} onClick={() => select(topic)}>

@@ -3893,3 +3893,74 @@ h3 {
     opacity: 1 !important;
   }
 }
+
+/* Larger workbench, with the same single canvas available full-screen. */
+.workbench-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.workbench-controls .slot-speech {
+  flex-basis: 100%;
+}
+.studio-caption {
+  flex-wrap: wrap;
+}
+.studio-caption > span {
+  flex: 1;
+}
+.studio-caption .expand-workbench {
+  min-height: 40px;
+}
+.studio-workbench.workbench-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+  padding: 20px max(20px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  background: var(--bg);
+  border-radius: 0;
+}
+.workbench-expanded .studio-viewport {
+  flex: 1;
+  min-height: 200px;
+  height: auto;
+  aspect-ratio: auto;
+}
+.workbench-expanded .workbench-controls {
+  justify-content: center;
+}
+.workbench-expanded .workbench-controls .slot-speech {
+  flex-basis: auto;
+}
+.workbench-expanded .desk-objects {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+body:has(.workbench-expanded) .guide-dock {
+  display: none;
+}
+@media (max-width: 760px) {
+  .studio-workbench.workbench-expanded {
+    padding: 12px;
+    gap: 8px;
+  }
+  .workbench-expanded .studio-caption > span {
+    flex-basis: 100%;
+  }
+  .workbench-expanded .workbench-controls {
+    gap: 2px 6px;
+  }
+  .workbench-expanded .desk-objects {
+    gap: 4px;
+  }
+}

@@ -6,7 +6,13 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { Suspense, useEffect, useRef, useState } from "react";
 import PortfolioGuideModel from "./PortfolioGuideModel";
-import { Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+  PerspectiveCamera,
+} from "three";
 import type { MutableRefObject } from "react";
 import {
   advancePose,
@@ -148,11 +154,17 @@ function DeskObject({
 function World(props: Props) {
   const [computerHovered, setComputerHovered] = useState(false);
   const displayOn = props.computerOn || computerHovered;
-  const { invalidate, camera } = useThree();
+  const { invalidate, camera, size } = useThree();
   useEffect(() => {
-    camera.lookAt(0, 0.8, 0);
-    invalidate();
-  }, [camera, invalidate]);
+    if (camera instanceof PerspectiveCamera) {
+      const fit = Math.max(1, 1.45 / (size.width / Math.max(size.height, 1)));
+      camera.position.set(4.5 * fit, 0.35 + 3.15 * fit, 8.8 * fit);
+      camera.fov = 33;
+      camera.lookAt(0, 0.35, 0);
+      camera.updateProjectionMatrix();
+      invalidate();
+    }
+  }, [camera, size.width, size.height, invalidate]);
   const { registerInvalidate } = props;
   const ready = useRef(false),
     laptop = useRef<Group>(null),
@@ -386,7 +398,7 @@ export default function StudioScene(props: Props) {
       shadows
       frameloop="demand"
       dpr={[1, 1.5]}
-      camera={{ position: [4.5, 3.5, 8.8], fov: 39 }}
+      camera={{ position: [4.5, 3.5, 8.8], fov: 33 }}
       gl={{ alpha: true, antialias: true }}
       onCreated={({ gl }) => {
         gl.domElement.setAttribute(
