@@ -134,7 +134,7 @@ export function InfiniteZoomSection() {
             scale: [1, 1.05, 0.98, 1],
           }}
           transition={{
-            duration: orb.duration ?? 8,
+            duration: 8,
             delay: orb.delay,
             repeat: Infinity,
             ease: "easeInOut",

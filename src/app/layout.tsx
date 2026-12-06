@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-  weight: ["300", "400", "500", "600", "700", "800"],
-});
+import StudioGuide from "@/components/StudioGuide";
+import PageTransition from "@/components/PageTransition";
 
 export const metadata: Metadata = {
-  title: "Saikiran Kotichintala — AI & Data Science Engineer",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  ),
+  title: "Saikiran Kotichintala — Software & Data",
   description:
     "Portfolio of Saikiran Kotichintala, a B.Tech CS (AI & Data Science) student at Ramdeobaba University. Specializing in machine learning, data engineering, full-stack development, and AI-powered applications.",
   keywords: [
@@ -27,10 +24,11 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Saikiran Kotichintala" }],
   openGraph: {
-    title: "Saikiran Kotichintala — AI & Data Science Engineer",
+    title: "Saikiran Kotichintala — Software & Data",
     description:
       "Building intelligent systems and full-stack applications powered by data and ML.",
     type: "website",
+    images: [{ url: "/studio/studio-poster.webp", width: 1400, height: 876 }],
   },
 };
 
@@ -40,9 +38,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased`}>
-        {children}
+    <html lang="en">
+      <body>
+        <StudioGuide><PageTransition>{children}</PageTransition></StudioGuide>
       </body>
     </html>
   );
