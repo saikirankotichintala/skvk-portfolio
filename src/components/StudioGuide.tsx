@@ -74,6 +74,7 @@ export default function StudioGuide({
   const panel = useRef<HTMLElement>(null);
   const messages = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     try {
@@ -99,7 +100,7 @@ export default function StudioGuide({
                       index === 0
                         ? studio.greeting
                         : message.text
-                            .replace(/Sai’s Studio Bot/g, "Portfolio Guide")
+                            .replace(/Sai’s Studio Bot/g, studio.botName)
                             .replace(
                               /Sai’s studio guide/g,
                               "Saikiran’s automated portfolio guide",
@@ -187,8 +188,19 @@ export default function StudioGuide({
   const close = useCallback(() => {
     setOpen(false);
     setState((s) => ({ ...s, phase: "idle" }));
-    opener.current?.focus();
   }, []);
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    const frame = requestAnimationFrame(() => {
+      if (opener.current?.isConnected) opener.current.focus();
+      else document.querySelector<HTMLButtonElement>(".chat-launcher")?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -278,12 +290,12 @@ export default function StudioGuide({
               <header className="chat-header">
                 <Image
                   src="/studio/guide-avatar.webp"
-                  alt="Portrait of Saikiran’s automated studio guide"
+                  alt="Portrait of Rink’s, Saikiran’s automated portfolio guide"
                   width={44}
                   height={44}
                 />
                 <div>
-                  <h2 id="guide-title">Portfolio Guide</h2>
+                  <h2 id="guide-title">{studio.botName}</h2>
                   <span>AUTOMATED PORTFOLIO GUIDE</span>
                 </div>
                 <button onClick={close} aria-label="Close conversation">
@@ -310,7 +322,9 @@ export default function StudioGuide({
                 {state.messages.map((message, index) => (
                   <div key={index} className={`message ${message.role}`}>
                     <span>
-                      {message.role === "guide" ? "PORTFOLIO GUIDE" : "YOU"}
+                      {message.role === "guide"
+                        ? studio.botName.toUpperCase()
+                        : "YOU"}
                     </span>
                     <p>{message.text}</p>
                     {message.actions && (
@@ -436,7 +450,7 @@ export default function StudioGuide({
                 }}
               >
                 <label className="sr-only" htmlFor="guide-input">
-                  Message the portfolio guide
+                  Message Rink’s
                 </label>
                 <input
                   id="guide-input"

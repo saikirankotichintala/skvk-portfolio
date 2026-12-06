@@ -12,6 +12,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { ScrollHeading, ScrollProject, ScrollContact } from "./ScrollScenes";
+import ScrollFlow from "./ScrollFlow";
 import ProjectArtwork from "./ProjectArtwork";
 import { projects, github, services } from "@/lib/content";
 import { rememberProjectOrigin } from "@/lib/navigation";
@@ -19,8 +20,6 @@ import { studio } from "@/lib/guide";
 import { DiscussButton } from "./StudioGuide";
 import StudioWorkbench from "./StudioWorkbench";
 import WorkbenchSlot from "./WorkbenchSlot";
-import InlineInventory from "./InlineInventory";
-import ArtisanDemo from "./ArtisanDemo";
 import InventoryShelf from "./InventoryShelf";
 import TokenizerDemo from "./TokenizerDemo";
 export const Shelf = InventoryShelf;
@@ -92,7 +91,7 @@ export default function Notebook() {
       </header>
       <main id="main">
         <section className="hero wrap">
-          <div className="hero-copy">
+          <ScrollFlow className="hero-copy">
             <span className="eyebrow status">
               <i /> NAGPUR, INDIA
             </span>
@@ -114,11 +113,11 @@ export default function Notebook() {
                 View projects <ArrowDown size={15} />
               </a>
             </div>
-          </div>
+          </ScrollFlow>
           <StudioWorkbench />
         </section>
         <section className="work wrap" id="work">
-          <div className="section-heading">
+          <ScrollFlow className="section-heading">
             <div>
               <span className="eyebrow">01 / SELECTED WORK</span>
               <ScrollHeading
@@ -131,12 +130,9 @@ export default function Notebook() {
               <br />
               and a direct path to the source.
             </p>
-          </div>
+          </ScrollFlow>
           <div className="selected-work-layout">
-            <div className="selected-work-stage">
-              <WorkbenchSlot name="work" />
-            </div>
-            <div className="project-index sequence-projects">
+            <div className="project-index polished-projects">
               {projects.map((project) => (
                 <ScrollProject
                   slug={project.slug}
@@ -188,13 +184,6 @@ export default function Notebook() {
                       </a>
                     </div>
                   </div>
-                  {project.slug === "pharmacy" && <InlineInventory />}
-                  {project.slug === "artisan" && <ArtisanDemo compact />}
-                  {project.slug === "tokenizer" && (
-                    <div className="tokenizer-row-demo">
-                      <TokenizerDemo compact />
-                    </div>
-                  )}
                 </ScrollProject>
               ))}
             </div>
@@ -202,7 +191,7 @@ export default function Notebook() {
         </section>
         <section className="services-section" id="services">
           <div className="wrap">
-            <div className="section-heading">
+            <ScrollFlow className="section-heading">
               <div>
                 <span className="eyebrow">02 / SERVICES</span>
                 <ScrollHeading
@@ -215,28 +204,30 @@ export default function Notebook() {
                 <br />
                 I’ll help identify a useful first scope.
               </p>
-            </div>
+            </ScrollFlow>
             <div className="service-grid">
               {services.map((service) => {
                 const Icon = icons[service.topic];
                 return (
                   <article key={service.topic}>
-                    <Icon size={24} />
-                    <h3>{service.title}</h3>
-                    <p>{service.deliverable}</p>
-                    <Link
-                      className="text-link"
-                      href={`/work/${service.topic}#demo`}
-                    >
-                      {service.example}
-                      <ArrowUpRight size={14} />
-                    </Link>
-                    <DiscussButton
-                      className="service-ask"
-                      topic={service.topic}
-                    >
-                      Ask about a similar project
-                    </DiscussButton>
+                    <ScrollFlow>
+                      <Icon size={24} />
+                      <h3>{service.title}</h3>
+                      <p>{service.deliverable}</p>
+                      <Link
+                        className="text-link"
+                        href={`/work/${service.topic}#demo`}
+                      >
+                        {service.example}
+                        <ArrowUpRight size={14} />
+                      </Link>
+                      <DiscussButton
+                        className="service-ask"
+                        topic={service.topic}
+                      >
+                        Ask about a similar project
+                      </DiscussButton>
+                    </ScrollFlow>
                   </article>
                 );
               })}
@@ -244,7 +235,7 @@ export default function Notebook() {
           </div>
         </section>
         <section className="about-section wrap" id="about">
-          <div className="experience">
+          <ScrollFlow className="experience">
             <span className="eyebrow">03 / EXPERIENCE · JAN — APR 2026</span>
             <h3>
               Amarswarup
@@ -260,8 +251,8 @@ export default function Notebook() {
             <Link className="text-link" href="/work/artisan">
               Explore my contribution <ArrowUpRight size={15} />
             </Link>
-          </div>
-          <div className="about-copy">
+          </ScrollFlow>
+          <ScrollFlow className="about-copy">
             <span className="eyebrow">ABOUT</span>
             <h2>
               Hi, I’m Saikiran<span>.</span>
@@ -275,7 +266,7 @@ export default function Notebook() {
               Away from the keyboard, I enjoy photography, singing, and
               badminton.
             </p>
-          </div>
+          </ScrollFlow>
         </section>
         <ScrollContact>
           <div>

@@ -1,14 +1,25 @@
 "use client";
+import DeskCamera from "./DeskCamera";
+import DeskLamp from "./DeskLamp";
 import WebGLContextGuard from "./WebGLContextGuard";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { RoundedBox, OrbitControls } from "@react-three/drei";
+import { RoundedBox } from "@react-three/drei";
 import { Suspense, useEffect, useRef, useState } from "react";
 import PortfolioGuideModel from "./PortfolioGuideModel";
 import { Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import type { MutableRefObject } from "react";
-import { resolveSequencePose, type SequenceState } from "@/lib/choreography";
+import {
+  advancePose,
+  resolveSequencePose,
+  type SequenceState,
+} from "@/lib/choreography";
 import { Topic, GuideState } from "@/lib/guide";
 type Props = {
+  computerOn: boolean;
+  onComputerToggle: () => void;
+  cameraShot: number;
+  lampOn: boolean;
+  onLampToggle: () => void;
   phase: GuideState["phase"];
   topic: Topic | null;
   sequence: MutableRefObject<SequenceState>;
@@ -24,6 +35,7 @@ function Block({
   size,
   color,
   metal = 0,
+  emissive = "#000000",
   children,
   ...events
 }: {
@@ -31,6 +43,7 @@ function Block({
   size: [number, number, number];
   color: string;
   metal?: number;
+  emissive?: string;
   children?: React.ReactNode;
   onClick?: (e: { stopPropagation: () => void }) => void;
 }) {
@@ -48,6 +61,8 @@ function Block({
         color={color}
         roughness={metal ? 0.45 : 0.75}
         metalness={metal}
+        emissive={emissive}
+        emissiveIntensity={0.65}
       />
       {children}
     </RoundedBox>
@@ -59,7 +74,13 @@ function DeskObject({
   rotation = [0, 0, 0],
   onActivate,
   reduced,
+  tilt = false,
+  onHoverChange,
+  pinned = false,
 }: {
+  tilt?: boolean;
+  pinned?: boolean;
+  onHoverChange?: (hovered: boolean) => void;
   children: React.ReactNode;
   position: [number, number, number];
   rotation?: [number, number, number];
@@ -73,14 +94,28 @@ function DeskObject({
   useEffect(() => {
     start.current = performance.now();
     invalidate();
-  }, [hovered, invalidate]);
+  }, [hovered, pinned, invalidate]);
   useFrame((_, delta) => {
     if (!root.current) return;
     const amount = reduced ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 14);
-    const scale = hovered ? 1.045 : 1;
+    const active = hovered || pinned;
+    const scale = active ? (tilt ? 1.025 : 1.045) : 1;
     root.current.scale.lerp(new Vector3(scale, scale, scale), amount);
     root.current.position.y +=
-      (position[1] + (hovered ? 0.06 : 0) - root.current.position.y) * amount;
+      (position[1] +
+        (active && !reduced ? 0.06 : 0) -
+        root.current.position.y) *
+      amount;
+    root.current.rotation.x +=
+      (rotation[0] +
+        (active && tilt && !reduced ? -0.07 : 0) -
+        root.current.rotation.x) *
+      amount;
+    root.current.rotation.y +=
+      (rotation[1] +
+        (active && tilt && !reduced ? 0.08 : 0) -
+        root.current.rotation.y) *
+      amount;
     if (!reduced && performance.now() - start.current < 650) invalidate();
   });
   return (
@@ -90,12 +125,20 @@ function DeskObject({
       rotation={rotation}
       onPointerOver={(event) => {
         event.stopPropagation();
-        setHovered(true);
+        if (event.pointerType === "mouse") {
+          setHovered(true);
+          onHoverChange?.(true);
+        }
       }}
-      onPointerOut={() => setHovered(false)}
+      onPointerOut={() => {
+        setHovered(false);
+        onHoverChange?.(false);
+      }}
       onClick={(event) => {
         event.stopPropagation();
-        if (event.delta < 5) onActivate();
+        if (event.delta < 5) {
+          onActivate();
+        }
       }}
     >
       {children}
@@ -103,7 +146,13 @@ function DeskObject({
   );
 }
 function World(props: Props) {
-  const { invalidate } = useThree();
+  const [computerHovered, setComputerHovered] = useState(false);
+  const displayOn = props.computerOn || computerHovered;
+  const { invalidate, camera } = useThree();
+  useEffect(() => {
+    camera.lookAt(0, 0.8, 0);
+    invalidate();
+  }, [camera, invalidate]);
   const { registerInvalidate } = props;
   const ready = useRef(false),
     laptop = useRef<Group>(null),
@@ -115,15 +164,25 @@ function World(props: Props) {
     registerInvalidate(invalidate);
     invalidate();
   }, [registerInvalidate, invalidate]);
-  useFrame(() => {
+  useFrame((_, delta) => {
     const state = props.sequence.current;
     if (!state.visible) return;
     if (!ready.current) {
       ready.current = true;
+      state.readyAt = performance.now();
       requestAnimationFrame(props.onReady);
     }
-    const now = performance.now(),
-      pose = resolveSequencePose(state, now, props.reduced);
+    const now = performance.now();
+    const target = resolveSequencePose(state, now, props.reduced);
+    const { pose, moving } = advancePose(
+      state.renderedPose,
+      target,
+      delta,
+      props.reduced || state.frozen,
+    );
+    state.renderedPose = pose;
+    state.lastPose = { ...pose };
+    if (moving) invalidate();
     if (laptop.current) laptop.current.position.x = pose.laptopX;
     if (pass.current) {
       pass.current.position.set(
@@ -147,8 +206,8 @@ function World(props: Props) {
       shadow.current.position.set(pose.x, 0.716, pose.z);
       (shadow.current.material as MeshBasicMaterial).opacity = pose.shadow;
     }
-    if (salePulse > 0) invalidate();
-  });
+    if (state.sale > 0 && since < 650 && !props.reduced) invalidate();
+  }, -1);
   return (
     <>
       <ambientLight intensity={1.8} color="#e5d1b9" />
@@ -159,7 +218,7 @@ function World(props: Props) {
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <pointLight position={[2, 3, 0]} intensity={12} color="#ffb56a" />
+      <pointLight position={[2, 3, 0]} intensity={2} color="#ffb56a" />
       <group position={[0, -0.8, 0]}>
         <Block position={[0, 0.6, 0]} size={[6, 0.22, 3.1]} color="#553621" />
         <Block
@@ -206,9 +265,12 @@ function World(props: Props) {
           {" "}
           <DeskObject
             position={[0, 0.79, 0.1]}
+            tilt
+            pinned={props.computerOn}
+            onHoverChange={setComputerHovered}
             rotation={[0, 0.15, 0]}
             reduced={props.reduced}
-            onActivate={() => props.onSelect("tokenizer")}
+            onActivate={props.onComputerToggle}
           >
             <Block size={[1.65, 0.1, 1]} color="#777477" metal={0.3} />
             <group position={[0, 0.55, -0.43]} rotation={[-0.18, 0, 0]}>
@@ -216,16 +278,18 @@ function World(props: Props) {
               <Block
                 position={[0, 0, 0.053]}
                 size={[1.48, 0.9, 0.02]}
-                color="#172627"
+                color={displayOn ? "#244b45" : "#101417"}
+                emissive={displayOn ? "#27584b" : "#000000"}
               />
-              {[-0.4, 0, 0.4].map((x, i) => (
-                <Block
-                  key={x}
-                  position={[x, -0.03, 0.08]}
-                  size={[0.28, 0.27, 0.02]}
-                  color={["#dc8a4e", "#8eaca4", "#e8cba4"][i]}
-                />
-              ))}
+              {displayOn &&
+                [-0.4, 0, 0.4].map((x, i) => (
+                  <Block
+                    key={x}
+                    position={[x, -0.03, 0.08]}
+                    size={[0.28, 0.27, 0.02]}
+                    color={["#dc8a4e", "#8eaca4", "#e8cba4"][i]}
+                  />
+                ))}
             </group>
             {[-0.22, 0, 0.22].map((z) => (
               <Block
@@ -284,22 +348,11 @@ function World(props: Props) {
             />
           </group>
         </DeskObject>
-        <group position={[2, 0.88, 0.95]}>
-          <Block size={[0.75, 0.48, 0.32]} color="#292a2c" />
-          <mesh position={[0, 0, 0.25]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.22, 0.22, 0.25, 24]} />
-            <meshStandardMaterial
-              color="#171a1d"
-              metalness={0.3}
-              roughness={0.4}
-            />
-          </mesh>
-          <Block
-            position={[0.12, 0.28, 0]}
-            size={[0.32, 0.12, 0.25]}
-            color="#292a2c"
-          />
-        </group>
+        <DeskCamera
+          shot={props.cameraShot}
+          reduced={props.reduced}
+          sequence={props.sequence}
+        />
         <group ref={pass} position={[0.35, 0.77, 1.07]} rotation={[0, -0.2, 0]}>
           <Block size={[1.12, 0.025, 0.42]} color="#e9ddc3" />
           <Block
@@ -308,31 +361,12 @@ function World(props: Props) {
             color="#c36a32"
           />
         </group>
-        <group position={[2.35, 0.78, -0.7]}>
-          <mesh>
-            <cylinderGeometry args={[0.35, 0.38, 0.07, 24]} />
-            <meshStandardMaterial color="#4d4336" />
-          </mesh>
-          <Block
-            position={[0, 0.8, 0]}
-            size={[0.07, 1.6, 0.07]}
-            color="#65523b"
-          />
-          <group position={[-0.3, 1.6, 0]} rotation={[0, 0, 0.5]}>
-            <mesh>
-              <coneGeometry args={[0.38, 0.43, 24, 1, true]} />
-              <meshStandardMaterial color="#594936" side={2} />
-            </mesh>
-            <mesh position={[0, -0.18, 0]}>
-              <sphereGeometry args={[0.13, 12, 12]} />
-              <meshStandardMaterial
-                color="#ffe4a2"
-                emissive="#ffa343"
-                emissiveIntensity={2}
-              />
-            </mesh>
-          </group>
-        </group>
+        <DeskLamp
+          on={props.lampOn}
+          onToggle={props.onLampToggle}
+          reduced={props.reduced}
+          sequence={props.sequence}
+        />
       </group>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
@@ -342,19 +376,6 @@ function World(props: Props) {
         <planeGeometry args={[100, 100]} />
         <shadowMaterial transparent opacity={0.3} />
       </mesh>
-      <OrbitControls
-        enabled={
-          !props.sequence.current.frozen && !props.sequence.current.mobile
-        }
-        enablePan={false}
-        enableZoom={false}
-        minAzimuthAngle={-0.22}
-        maxAzimuthAngle={0.4}
-        minPolarAngle={0.93}
-        maxPolarAngle={1.22}
-        enableDamping={!props.reduced}
-        target={[0, 0.8, 0]}
-      />
     </>
   );
 }

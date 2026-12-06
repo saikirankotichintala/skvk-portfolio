@@ -11,6 +11,7 @@ export type GuidePose = {
   armR: number;
   armL: number;
   armLift: number;
+  armPitch: number;
   legL: number;
   legR: number;
   bookDown: number;
@@ -30,6 +31,7 @@ export const restPose: GuidePose = {
   armR: 0.08,
   armL: -0.08,
   armLift: 0,
+  armPitch: 0,
   legL: 0,
   legR: 0,
   bookDown: 0,
@@ -78,15 +80,16 @@ export const sharedPoses = {
     headX: -0.15,
     shadow: 0,
   }),
-  landing: pose({ x: 0, y: 0.69, z: -0.35, crouch: 0.7, shadow: 0.22 }),
+  landing: pose({ x: 0, y: 0.72, z: -0.35, crouch: 0.7, shadow: 0.22 }),
   upperShelf: pose({ y: 1.65, headX: 0.3, crouch: 0.3, shadow: 0 }),
   pointing: pose({ x: -0.65, z: 0.2, headY: -0.5, armR: -1.1 }),
   holdingTag: pose({
     x: 0.65,
     z: -0.15,
     headY: 0.1,
-    armR: 2.8,
-    armLift: 0.3,
+    armR: -0.15,
+    armLift: 0.05,
+    armPitch: -1.1,
     tag: 1,
   }),
   sitting: pose({
@@ -144,7 +147,7 @@ export function sequencePose(
       [0, sharedPoses.upperShelf],
       [0.25, pose({ ...sharedPoses.upperShelf, crouch: 0.8, headX: 0.4 })],
       [0.65, pose({ ...sharedPoses.pointing, y: 0.72, armR: 0.15 })],
-      [0.8, pose({ ...sharedPoses.pointing, y: 0.68, crouch: 0.9 })],
+      [0.8, pose({ ...sharedPoses.pointing, y: 0.72, crouch: 0.9 })],
       [0.85, pose({ ...sharedPoses.pointing, crouch: 0.25 })],
       [1, sharedPoses.pointing],
     ]);
@@ -208,6 +211,7 @@ export type SequenceState = {
   visible: boolean;
   frozen: boolean;
   lastPose?: GuidePose;
+  renderedPose?: GuidePose;
   frozenPose?: GuidePose;
   sale: number;
   saleAt: number;
@@ -256,4 +260,25 @@ export function resolveSequencePose(
   return progress === 1 && !state.mobile
     ? mix(result, sharedPoses.upperShelf, state.heroExit)
     : result;
+}
+
+/** One rendered pose for the rig and all props; no queued scroll tweens. */
+export function advancePose(
+  current: GuidePose | undefined,
+  target: GuidePose,
+  delta: number,
+  immediate = false,
+): { pose: GuidePose; moving: boolean } {
+  if (!current || immediate) return { pose: { ...target }, moving: false };
+  const amount = 1 - Math.exp(-Math.max(0, Math.min(delta, 0.05)) * 18);
+  let moving = false;
+  const result = { ...target };
+  for (const key of Object.keys(target) as (keyof GuidePose)[]) {
+    const distance = target[key] - current[key];
+    if (Math.abs(distance) > 0.0005) {
+      result[key] = current[key] + distance * amount;
+      moving = true;
+    }
+  }
+  return { pose: result, moving };
 }

@@ -1,12 +1,17 @@
 "use client";
 import dynamic from "next/dynamic";
-import { Component, ReactNode, useCallback, useEffect, useState } from "react";
-import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { Bot } from "lucide-react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useReducedMotion } from "framer-motion";
-import type { GuideState, Topic } from "@/lib/guide";
+import { studio, type GuideState, type Topic } from "@/lib/guide";
 const ModelCanvas = dynamic(() => import("./GuideDockCanvas"), { ssr: false });
-class Boundary extends Component<
+class ModelBoundary extends Component<
   { children: ReactNode; onError: () => void },
   { failed: boolean }
 > {
@@ -38,55 +43,59 @@ export default function GuideDock({
   useEffect(() => {
     try {
       const canvas = document.createElement("canvas");
-      const context = canvas.getContext("webgl2") || canvas.getContext("webgl");
-      setSupported(Boolean(context));
-      context?.getExtension("WEBGL_lose_context")?.loseContext();
+      const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+      setSupported(Boolean(gl));
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       setSupported(false);
     }
   }, []);
-  const onReady = useCallback(() => setReady(true), []),
-    onFailure = useCallback(() => {
-      setSupported(false);
-      setReady(false);
-    }, []);
+  const onReady = useCallback(() => setReady(true), []);
+  const onFailure = useCallback(() => {
+    setSupported(false);
+    setReady(false);
+  }, []);
+  // The canvas remounts after closing chat; keep its fallback until the new first frame.
+  useEffect(() => {
+    if (open) setReady(false);
+  }, [open]);
   if (open) return null;
   return (
-    <div className={`guide-dock ${ready ? "model-ready" : "model-loading"}`}>
+    <div
+      className={`guide-dock compact-guide-dock live-model-dock ${ready ? "model-ready" : "model-loading"}`}
+    >
       <div className="guide-model" aria-hidden="true">
         {supported && (
-          <Boundary onError={onFailure}>
-            <ModelCanvas
-              phase={phase}
-              topic={topic}
-              reduced={Boolean(reduced)}
-              onActivate={onActivate}
-              onReady={onReady}
-              onFailure={onFailure}
-            />
-          </Boundary>
+          <div className="guide-live-scene" style={{ opacity: ready ? 1 : 0 }}>
+            <ModelBoundary onError={onFailure}>
+              <ModelCanvas
+                phase={phase}
+                topic={topic}
+                reduced={Boolean(reduced)}
+                onActivate={onActivate}
+                onReady={onReady}
+                onFailure={onFailure}
+              />
+            </ModelBoundary>
+          </div>
         )}
         {!ready && (
           <span className="guide-model-placeholder">
-            <Image
-              src="/studio/guide-avatar.webp"
-              alt=""
-              width={72}
-              height={72}
-            />
+            <Bot size={42} strokeWidth={1.5} />
           </span>
         )}
       </div>
+      <div className="guide-text-card">
       <button
         className="chat-launcher"
         onClick={onActivate}
-        aria-label="Open automated portfolio guide"
+        aria-label={`Open ${studio.botName}, automated portfolio guide`}
         aria-expanded={open}
       >
-        <span>Ask a question</span>
-        <ArrowUpRight size={13} />
+        Ask {studio.botName}
       </button>
-      <span className="guide-disclosure">PORTFOLIO GUIDE · AUTOMATED</span>
+      <span className="guide-disclosure">AUTOMATED PORTFOLIO GUIDE</span>
+      </div>
     </div>
   );
 }

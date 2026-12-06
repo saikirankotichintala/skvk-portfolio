@@ -121,9 +121,9 @@ Module._load = function (request, parent, ...args) {
     return {
       useReducedMotion: () => true,
       useMotionValue: () => ({ set() {} }),
-      useSpring: () => 0,
       useScroll: () => ({ scrollYProgress: 0 }),
       useTransform: () => 0,
+      useSpring: (value) => value,
       motion,
       AnimatePresence: ({ children }) => children,
     };
@@ -302,7 +302,19 @@ function render() {
     0,
     "project actions must not nest anchors",
   );
-  assert(document.querySelector(".tokenizer-row-demo #token-word"));
+  assert(
+    !document.querySelector(
+      ".tokenizer-row-demo, .inline-inventory, .artisan-compact",
+    ),
+  );
+  assert(
+    !document.querySelector(
+      '[data-workbench-slot="work"], [data-workbench-slot="contact"]',
+    ),
+  );
+  assert(document.querySelector(".polished-projects"));
+  assert(document.querySelector(".contact-guide"));
+  assert(document.querySelector(".compact-guide-dock"));
   assert(
     find(".hero-copy", "I build inventory tools, web apps, and dashboards."),
   );
@@ -322,24 +334,9 @@ function render() {
       "Dashboards and Python APIs",
     ],
   );
-  // Fast demo actions change actual data immediately, without animation timers.
-  await click(find(".inline-inventory button", "Simulate one sale"));
-  assert(
-    document
-      .querySelector(".inline-batches")
-      .textContent.includes("A / 1 units"),
-  );
-  assert(
-    document
-      .querySelector(".inline-inventory [role=status]")
-      .textContent.includes("Sold from A"),
-  );
-  await click(document.querySelector('[aria-label="Reset sample inventory"]'));
-  assert(
-    document
-      .querySelector(".inline-batches")
-      .textContent.includes("A / 2 units"),
-  );
+  // Detailed demos remain on case-study views, outside the homepage grid.
+  const Tokenizer = require("../src/components/TokenizerDemo.tsx").default;
+  await act(async () => root.render(React.createElement(Tokenizer)));
   await act(async () => {
     const next = find(".tokenizer button", "Next merge");
     next.click();
@@ -405,6 +402,84 @@ function render() {
     "page arrivals must preserve the guide conversation",
   );
   await click(document.querySelector('[aria-label="Close conversation"]'));
+  // Return from a case study restores position and keyboard focus to its card.
+  let restoredY;
+  window.scrollTo = (options) => {
+    restoredY = options.top;
+  };
+  sessionStorage.setItem(
+    "sai-restore-work",
+    JSON.stringify({ slug: "artisan", y: 1450 }),
+  );
+  pathname = "/";
+  const viewportEvents = {};
+  window.visualViewport.addEventListener = (name, callback) => {
+    viewportEvents[name] = callback;
+  };
+  window.visualViewport.removeEventListener = () => {};
+  await act(async () => {
+    root.render(
+      React.createElement(Guide.default, null, React.createElement(Home)),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.equal(restoredY, 1450);
+  assert.equal(document.activeElement.id, "project-artisan");
+  const launcher = document.querySelector(".chat-launcher");
+  await act(async () => launcher.focus());
+  await click(launcher);
+  assert.equal(document.activeElement.id, "guide-input");
+  window.visualViewport.height = 350;
+  window.visualViewport.offsetTop = 12;
+  await act(async () => viewportEvents.resize());
+  assert.equal(document.querySelector(".chat-panel").style.height, "350px");
+  assert.equal(document.querySelector(".chat-panel").style.top, "12px");
+  const controls = [
+    ...document
+      .querySelector(".chat-panel")
+      .querySelectorAll("button:not([disabled]), a[href], input, textarea"),
+  ];
+  controls.at(-1).focus();
+  await act(async () =>
+    document.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: "Tab",
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  assert.equal(document.activeElement, controls[0]);
+  await act(async () =>
+    document.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: "Tab",
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  assert.equal(document.activeElement, controls.at(-1));
+  await act(async () =>
+    document.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    ),
+  );
+  assert(!document.querySelector("[role=dialog]"));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.equal(
+    document.activeElement,
+    document.querySelector(".chat-launcher"),
+  );
+  console.log(
+    "PASS: project return restores scroll/focus; keyboard chat trap, Escape, opener focus, and mobile keyboard viewport resize.",
+  );
   await act(async () => root.unmount());
   // Scroll reveals activate once, leave above-fold content alone, and respect focus/reduced motion.
   const { installScrollReveals } = require("../src/lib/scrollMotion.ts");
@@ -448,8 +523,10 @@ function render() {
   assert.equal(visible.dataset.scrollState, undefined);
   enter([{ target: revealed, isIntersecting: true }]);
   assert.equal(animated, 1);
-  assert(revealTiming.duration >= 800);
-  assert.equal(revealFrames[0].scale, 0.97);
+  assert(revealTiming.duration >= 300 && revealTiming.duration <= 500);
+  assert.equal(revealFrames[0].scale, undefined);
+  assert.equal(revealFrames[0].translate, "0 12px");
+  assert(revealFrames[0].opacity >= 0.9);
   assert.equal(revealFrames.at(-1).opacity, 1);
   enter([{ target: revealed, isIntersecting: true }]);
   assert.equal(animated, 1, "do not repeat motion on every scroll pass");

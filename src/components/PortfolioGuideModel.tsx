@@ -12,6 +12,7 @@ export default function PortfolioGuideModel({
   onActivate,
   reduced = false,
   interactive = true,
+  welcoming = false,
   sequence,
 }: {
   phase: GuideState["phase"];
@@ -19,6 +20,7 @@ export default function PortfolioGuideModel({
   onActivate: () => void;
   reduced?: boolean;
   interactive?: boolean;
+  welcoming?: boolean;
   sequence?: MutableRefObject<SequenceState>;
 }) {
   const { scene } = useGLTF("/models/portfolio-guide.glb");
@@ -86,11 +88,13 @@ export default function PortfolioGuideModel({
     const now = performance.now();
     const state = sequence?.current;
     if (state && !state.visible) return;
-    const pose = state ? resolveSequencePose(state, now, reduced) : undefined;
+    const pose = state
+      ? (state.renderedPose ?? resolveSequencePose(state, now, reduced))
+      : undefined;
     if (state && pose) state.lastPose = { ...pose };
     const elapsed = (now - started.current) / 1000;
     const amount = reduced ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 12);
-    const looking = interactive && hovered;
+    const looking = interactive && hovered && !state?.frozen;
     const headYaw = looking
       ? pointer.x * 0.3
       : phase === "point"
@@ -98,35 +102,42 @@ export default function PortfolioGuideModel({
           ? -0.4
           : 0.4
         : (pose?.headY ?? (phase === "idle" ? -0.12 : 0.08));
+    const headPitch = looking
+      ? -pointer.y * 0.13
+      : phase === "notebook"
+        ? 0.14
+        : (pose?.headX ?? 0);
+    const headRoll = phase === "notebook" ? -0.1 : looking ? 0.06 : 0;
+    const yaw = (pose?.yaw ?? 0) + (looking ? 0.05 : 0);
+    let settling =
+      Math.abs(headYaw - rig.head.rotation.y) > 0.001 ||
+      Math.abs(headPitch - rig.head.rotation.x) > 0.001 ||
+      Math.abs(headRoll - rig.head.rotation.z) > 0.001 ||
+      Math.abs(yaw - (root.current?.rotation.y ?? 0)) > 0.001;
     rig.head.rotation.y += (headYaw - rig.head.rotation.y) * amount;
-    rig.head.rotation.x +=
-      ((looking
-        ? -pointer.y * 0.13
-        : phase === "notebook"
-          ? 0.14
-          : (pose?.headX ?? 0)) -
-        rig.head.rotation.x) *
-      amount;
-    rig.head.rotation.z +=
-      ((phase === "notebook" ? -0.1 : hovered ? 0.06 : 0) -
-        rig.head.rotation.z) *
-      amount;
-    const wave = phase === "wave" && elapsed < 1.65;
+    rig.head.rotation.x += (headPitch - rig.head.rotation.x) * amount;
+    rig.head.rotation.z += (headRoll - rig.head.rotation.z) * amount;
+    const wave = (phase === "wave" || (welcoming && hovered)) && elapsed < 1.25;
     const angle = wave
       ? 2.3 + (reduced ? 0 : Math.sin(elapsed * Math.PI * 4) * 0.23)
       : phase === "point"
         ? topic === "pharmacy" || topic === "tokenizer"
           ? -1.1
           : 1.15
-        : (pose?.armR ?? 0.08);
+        : welcoming ? 2.25 : (pose?.armR ?? 0.08);
+    settling ||=
+      Math.abs(angle - rig.arm.rotation.z) > 0.001 ||
+      Math.abs((phase === "notebook" ? -1.1 : 0) - rig.book.rotation.y) > 0.001;
     rig.arm.rotation.z += (angle - rig.arm.rotation.z) * amount;
     rig.arm.position.y = 1.29 + (pose?.armLift ?? 0);
+    rig.arm.rotation.x = pose?.armPitch ?? 0;
     rig.leftArm.rotation.z = pose?.armL ?? -0.08;
     if (rig.leftLeg) rig.leftLeg.rotation.x = pose?.legL ?? 0;
     if (rig.rightLeg) rig.rightLeg.rotation.x = pose?.legR ?? 0;
-    tag.visible = Boolean(pose && pose.tag > 0.01);
+    tag.visible = !welcoming && Boolean(pose && pose.tag > 0.01);
+    rig.notebook.visible = !welcoming;
     tag.scale.setScalar(pose?.tag ?? 0);
-    tag.rotation.z = -rig.arm.rotation.z;
+    tag.quaternion.copy(rig.arm.quaternion).invert();
     const bookDown = pose?.bookDown ?? 0;
     rig.notebook.position.set(
       -0.35 + bookDown * 0.15,
@@ -139,11 +150,9 @@ export default function PortfolioGuideModel({
     if (root.current) {
       if (pose) {
         root.current.position.set(pose.x, pose.y, pose.z);
-        root.current.scale.set(1, 1 - pose.crouch * 0.18, 1);
+        root.current.scale.set(1, 1 - pose.crouch * 0.06, 1);
       }
-      root.current.rotation.y +=
-        ((pose?.yaw ?? 0) + (hovered ? 0.05 : 0) - root.current.rotation.y) *
-        amount;
+      root.current.rotation.y += (yaw - root.current.rotation.y) * amount;
     }
     const entering = Boolean(
       state &&
@@ -154,6 +163,7 @@ export default function PortfolioGuideModel({
     if (
       !reduced &&
       (entering ||
+        settling ||
         elapsed < 2 ||
         (looking && now - pointerChanged.current < 650))
     )

@@ -191,9 +191,9 @@ console.log(
 );
 
 assert.deepEqual(studio.starters, [
-  "What can Sai build?",
-  "I have a project idea",
-  "Show me a demo",
+  "Explore projects",
+  "Discuss my idea",
+  "Contact Saikiran",
   "Show me the code",
 ]);
 assert.equal(require("../src/lib/tokenizer-model.json").merge_rules.length, 50);
@@ -256,4 +256,66 @@ assert.deepEqual(
 );
 console.log(
   "PASS: deterministic reversible poses, fast-scroll selection, frozen chat pose, reduced motion, and skipped hero entrance.",
+);
+
+const { advancePose } = require("../src/lib/choreography.ts");
+const start = sequencePose("pharmacy", 0),
+  finish = sequencePose("pharmacy", 1);
+let visual = { ...start };
+for (let i = 0; i < 120; i++) visual = advancePose(visual, finish, 1 / 60).pose;
+assert.deepEqual(
+  visual,
+  finish,
+  "motion must settle exactly, allowing demand frames to stop",
+);
+const reversing = advancePose(
+  advancePose(start, finish, 1 / 60).pose,
+  start,
+  1 / 60,
+);
+assert(reversing.pose.y > finish.y && reversing.pose.y < start.y);
+assert.deepEqual(advancePose(visual, start, 1 / 60, true), {
+  pose: start,
+  moving: false,
+});
+assert.deepEqual(advancePose(undefined, finish, 1 / 60), {
+  pose: finish,
+  moving: false,
+});
+console.log(
+  "PASS: rendered pose converges and sleeps, reverses from its current position, and skips interpolation for reduced motion.",
+);
+
+const {
+  cameraFlash,
+  canTakePhoto,
+  CAMERA_FLASH_MS,
+  CAMERA_COOLDOWN_MS,
+} = require("../src/lib/deskMotion.ts");
+assert.equal(cameraFlash(-1), 0);
+assert.equal(cameraFlash(0), 0);
+assert(cameraFlash(60) > 0);
+assert.equal(cameraFlash(CAMERA_FLASH_MS), 0);
+assert.equal(cameraFlash(60, true), 0);
+assert.equal(canTakePhoto(500, 0), false);
+assert.equal(canTakePhoto(CAMERA_COOLDOWN_MS, 0), true);
+console.log(
+  "PASS: bounded single camera flash, cooldown against repeated triggers, and reduced-motion bypass.",
+);
+
+const explore = respond(initialGuide, "Explore projects");
+assert.equal(explore.messages.at(-1).actions.length, 4);
+assert(
+  explore.messages
+    .at(-1)
+    .actions.every((action) => action.href.startsWith("/work/")),
+);
+assert(respond(initialGuide, "Discuss my idea").intake);
+assert(
+  respond(initialGuide, "Contact Saikiran")
+    .messages.at(-1)
+    .actions.some((action) => action.href === `mailto:${studio.email}`),
+);
+console.log(
+  "PASS: Rink’s project, idea, and direct contact shortcuts route to the intended flows.",
 );

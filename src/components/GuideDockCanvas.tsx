@@ -32,14 +32,17 @@ export default function GuideDockCanvas(props: Props) {
       camera={{ position: [0.15, 1.2, 4.5], fov: 34 }}
       gl={{ alpha: true, antialias: true }}
       onCreated={({ gl }) => {
+        gl.setClearColor(0x000000, 0);
         gl.domElement.setAttribute("aria-hidden", "true");
       }}
     >
       <ambientLight intensity={2} />
       <directionalLight position={[-3, 5, 5]} intensity={3.2} color="#ffe7cb" />
       <directionalLight position={[3, 2, -2]} intensity={2} color="#b6c5d9" />
-      <WebGLContextGuard onFailure={props.onFailure}/><Suspense fallback={null}>
+      <WebGLContextGuard onFailure={props.onFailure} />
+      <Suspense fallback={null}>
         <PortfolioGuideModel
+          welcoming
           phase={props.phase}
           topic={props.topic}
           onActivate={props.onActivate}

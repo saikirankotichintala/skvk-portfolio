@@ -1,5 +1,5 @@
 const targets =
-  ".section-heading, .project-row, .service-grid > article, .about-copy, .experience, .repo-row, .contact-section, .case-page > h2, .case-page > p, .case-page > .artwork, .case-page > .sample-cover, .case-page > .real-dashboard, .case-page > .inventory, .case-page > .tokenizer, .case-page > .artisan-demo";
+  ".section-heading, .project-row, .service-grid > article, .about-copy, .experience, .repo-row, .contact-section > div, .case-page > h2, .case-page > p, .case-page > .artwork, .case-page > .sample-cover, .case-page > .real-dashboard, .case-page > .inventory, .case-page > .tokenizer, .case-page > .artisan-demo";
 
 /** Distinct one-shot entrances, without intercepting native scroll or hiding controls. */
 export function installScrollReveals(
@@ -8,9 +8,14 @@ export function installScrollReveals(
 ) {
   if (reducedMotion || typeof IntersectionObserver === "undefined")
     return () => {};
-  const elements = Array.from(root.querySelectorAll<HTMLElement>(targets));
+  const elements = Array.from(
+    root.querySelectorAll<HTMLElement>(targets),
+  ).filter(
+    (element) =>
+      !element.closest(".scroll-flow") &&
+      !element.querySelector(".scroll-flow"),
+  );
   const animations = new Set<Animation>();
-  const mobile = window.matchMedia("(max-width:760px)").matches;
   const play = (
     element: HTMLElement,
     frames: Keyframe[],
@@ -35,84 +40,25 @@ export function installScrollReveals(
     const index = Array.from(element.parentElement?.children || []).indexOf(
       element,
     );
-    if (element.matches(".sequence-projects .project-row, .scroll-contact")) {
-      return;
-    } else if (element.matches(".project-row")) {
-      const horizontal = mobile ? 0 : index % 2 ? 32 : -32;
+    if (element.matches(".service-grid > article")) {
       play(
         element,
         [
-          { opacity: 0.3, translate: `${horizontal}px 44px`, scale: 0.97 },
-          { opacity: 1, translate: "0 0", scale: 1 },
-        ],
-        900,
-        delay,
-      );
-    } else if (element.matches(".section-heading")) {
-      play(
-        element,
-        [
-          { opacity: 0.55, translate: "0 30px" },
-          { opacity: 1, translate: "0 0" },
-        ],
-        800,
-        delay,
-      );
-      element
-        .querySelectorAll<HTMLElement>("h2, .eyebrow, p")
-        .forEach((child, i) =>
-          play(
-            child,
-            [
-              { opacity: 0.6, translate: "0 18px" },
-              { opacity: 1, translate: "0 0" },
-            ],
-            700,
-            delay + Math.min(i * 65, 130),
-          ),
-        );
-    } else if (element.matches(".repo-row")) {
-      play(
-        element,
-        [
-          { opacity: 0.4, translate: "-20px 16px" },
-          { opacity: 1, translate: "0 0" },
-        ],
-        700,
-        delay,
-      );
-    } else if (element.matches(".service-grid > article")) {
-      play(
-        element,
-        [
-          { opacity: 0.5, translate: "-24px 0" },
+          { opacity: 0.92, translate: "-16px 0" },
           { opacity: 1, translate: "0 0" },
         ],
         300,
         Math.min(index * 60, 120),
       );
-    } else if (
-      element.matches(
-        ".contact-section, .artwork, .sample-cover, .real-dashboard",
-      )
-    ) {
-      play(
-        element,
-        [
-          { opacity: 0.45, translate: "0 36px", scale: 0.97 },
-          { opacity: 1, translate: "0 0", scale: 1 },
-        ],
-        900,
-        delay,
-      );
     } else {
+      const heading = element.matches(".section-heading");
       play(
         element,
         [
-          { opacity: 0.55, translate: "0 30px" },
+          { opacity: 0.92, translate: `0 ${heading ? 16 : 12}px` },
           { opacity: 1, translate: "0 0" },
         ],
-        750,
+        heading ? 480 : 440,
         delay,
       );
     }
@@ -125,14 +71,14 @@ export function installScrollReveals(
           reveal(
             entry.target as HTMLElement,
             false,
-            Math.min(order++ * 85, 170),
+            Math.min(order++ * 40, 80),
           );
       });
     },
-    { threshold: 0.1, rootMargin: "0px 0px -7% 0px" },
+    { threshold: 0, rootMargin: "0px 0px 4% 0px" },
   );
   elements.forEach((element) => {
-    if (element.getBoundingClientRect().top < window.innerHeight * 0.95) return;
+    if (element.getBoundingClientRect().top < window.innerHeight * 1.04) return;
     element.dataset.scrollState = "pending";
     observer.observe(element);
   });

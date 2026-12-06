@@ -1,14 +1,15 @@
 import { github, projects } from "./content";
 export const studio = {
+  botName: "Rink’s",
   name: "Saikiran Kotichintala",
   email: "saikirankotichintala@gmail.com",
   github,
   greeting:
-    "Hi, I’m Saikiran’s automated studio guide. What are you trying to build? I can show you relevant work or help sketch out a project.",
+    "Hi, I’m Rink’s, Saikiran’s automated portfolio guide. What are you trying to build? I can show you relevant work or help sketch out a project.",
   starters: [
-    "What can Sai build?",
-    "I have a project idea",
-    "Show me a demo",
+    "Explore projects",
+    "Discuss my idea",
+    "Contact Saikiran",
     "Show me the code",
   ],
   services: [
@@ -121,6 +122,15 @@ export function respond(
       { role: "guide" as const, text: reply, actions },
     ],
   });
+  if (/^explore projects$/.test(text))
+    return answer(
+      "Choose a project to explore its demo, case study, or source.",
+      projects.map((project) => ({
+        label: project.name,
+        href: `/work/${project.slug}`,
+      })),
+      "idle",
+    );
   // Direct developer requests always take precedence over lead intake.
   if (/code|repo|github|source/.test(text)) {
     if (topic)
@@ -134,7 +144,7 @@ export function respond(
     );
   }
   if (
-    !state.intake &&
+    (!state.intake || text === "contact saikiran") &&
     /email sai|email contact|contact (sai|you|please|details|information)|talk to sai|talk to saikiran|email address|^email(?: please)?$/.test(
       text,
     )
@@ -185,7 +195,7 @@ export function respond(
       `${studio.experience} Saikiran studies Computer Science with AI & Data Science at Ramdeobaba University, Nagpur, with expected graduation in May 2028.`,
       [{ label: "Artisan project", href: "/work/artisan" }],
     );
-  if (/draft|brief|project idea|continue my/.test(text)) {
+  if (/draft|brief|project idea|discuss my idea|continue my/.test(text)) {
     next.intake = true;
     const field = (Object.keys(questions) as (keyof Brief)[]).find(
       (key) => !next.brief[key],

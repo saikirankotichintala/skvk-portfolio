@@ -1,7 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { createPortal } from "react-dom";
 import {
   Component,
   type ReactNode,
@@ -12,15 +11,19 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
-import { Box, Code2, Package, QrCode, ArrowUpRight } from "lucide-react";
+import {
+  Monitor,
+  Camera,
+  Sun,
+  Box,
+  Code2,
+  Package,
+  QrCode,
+  ArrowUpRight,
+} from "lucide-react";
 import { useStudioGuide } from "./StudioGuide";
 import { rememberProjectOrigin } from "@/lib/navigation";
-import {
-  clamp,
-  initialSequence,
-  selectProjectPose,
-  type SequenceState,
-} from "@/lib/choreography";
+import { initialSequence, type SequenceState } from "@/lib/choreography";
 import type { Topic } from "@/lib/guide";
 const Scene = dynamic(() => import("./StudioScene"), { ssr: false });
 class Boundary extends Component<
@@ -45,6 +48,14 @@ export default function StudioWorkbench() {
   const [enabled, setEnabled] = useState(true),
     [supported, setSupported] = useState(false),
     [ready, setReady] = useState(false);
+  const [lampOn, setLampOn] = useState(false);
+  const [cameraShot, setCameraShot] = useState(0);
+  const [computerOn, setComputerOn] = useState(false);
+  const toggleComputer = useCallback(
+    () => setComputerOn((value) => !value),
+    [],
+  );
+  const toggleLamp = useCallback(() => setLampOn((value) => !value), []);
   const hero = useRef<HTMLDivElement>(null),
     layer = useRef<HTMLDivElement>(null),
     timer = useRef<ReturnType<typeof setTimeout>>();
@@ -79,120 +90,37 @@ export default function StudioWorkbench() {
     invalidate.current = value;
   }, []);
   useEffect(() => {
-    if (!hero.current) return;
     let frame = 0;
-    let previousSlot: HTMLElement | null = null;
-    let fade: Animation | undefined;
     const update = () => {
       frame = 0;
-      const state = sequence.current;
-      const height = window.innerHeight;
-      const heroSlot = hero.current!;
-      const work = document.querySelector<HTMLElement>(
-        '[data-workbench-slot="work"]',
-      );
-      const contact = document.querySelector<HTMLElement>(
-        '[data-workbench-slot="contact"]',
-      );
-      const workSection = document.querySelector<HTMLElement>("#work");
-      const contactSection = document.querySelector<HTMLElement>("#contact");
-      const mobile = window.matchMedia("(max-width:760px)").matches;
-      state.mobile = mobile;
-      let slot: HTMLElement = heroSlot;
-      let mode: SequenceState["mode"] = "hero",
-        progress = 0;
-      const contactRect = contactSection?.getBoundingClientRect(),
-        workRect = workSection?.getBoundingClientRect();
-      if (
-        contact &&
-        contactRect &&
-        contactRect.top < height * 0.85 &&
-        contactRect.bottom > 0
-      ) {
-        slot = contact;
-        mode = "contact";
-        progress = clamp((height * 0.85 - contactRect.top) / (height * 0.5));
-      } else if (
-        !mobile &&
-        work &&
-        workRect &&
-        workRect.top < height * 0.7 &&
-        workRect.bottom > height * 0.2
-      ) {
-        slot = work;
-        const rows = Array.from(
-          document.querySelectorAll<HTMLElement>("[data-sequence-project]"),
-        ).map((row) => ({
-          topic: row.dataset.sequenceProject as Topic,
-          top: row.getBoundingClientRect().top,
-        }));
-        const selected = selectProjectPose(rows, height);
-        mode = selected.mode;
-        progress = selected.progress;
-      }
-      const heroRect = heroSlot.getBoundingClientRect();
-      state.heroExit = clamp(
-        -heroRect.top / Math.max(heroRect.height * 0.65, 1),
-      );
-      if (heroRect.bottom < 0 || window.location.hash || guide.open)
-        state.skipEntrance = true;
-      if (guide.open) {
-        if (!state.frozen)
-          state.frozenPose = state.lastPose ? { ...state.lastPose } : undefined;
-        state.frozen = true;
-        state.skipEntrance = true;
-        if (previousSlot) slot = previousSlot;
-      } else {
-        state.frozen = false;
-        state.frozenPose = undefined;
-        state.mode = mode;
-        state.progress = progress;
-      }
-      const rect = slot.getBoundingClientRect();
+      const slot = hero.current;
+      if (!slot) return;
+      const state = sequence.current,
+        rect = slot.getBoundingClientRect();
+      state.mode = "hero";
+      state.heroExit = 0;
+      state.mobile = window.matchMedia("(max-width:760px)").matches;
       state.visible =
         rect.bottom > 0 &&
-        rect.top < height &&
+        rect.top < window.innerHeight &&
         document.visibilityState !== "hidden";
+      if (rect.bottom < 0 || window.location.hash || guide.open)
+        state.skipEntrance = true;
+      if (guide.open && !state.frozen)
+        state.frozenPose = state.lastPose ? { ...state.lastPose } : undefined;
+      state.frozen = guide.open;
+      if (!guide.open) state.frozenPose = undefined;
+      const live = ready && enabled && supported;
       if (layer.current) {
-        Object.assign(layer.current.style, {
-          left: `${rect.left}px`,
-          top: `${rect.top}px`,
-          width: `${rect.width}px`,
-          height: `${rect.height}px`,
-          visibility:
-            state.visible && enabled && supported && ready
-              ? "visible"
-              : "hidden",
-          opacity: ready ? "1" : "0",
-        });
+        layer.current.style.visibility = live ? "visible" : "hidden";
+        layer.current.style.opacity = live ? "1" : "0";
       }
-      if (slot !== previousSlot) {
-        if (previousSlot) delete previousSlot.dataset.liveActive;
-        fade?.cancel();
-        if (ready && layer.current?.animate)
-          fade = layer.current.animate([{ opacity: 0.25 }, { opacity: 1 }], {
-            duration: reduced ? 0 : 220,
-            easing: "ease-out",
-          });
-        previousSlot = slot;
-      }
-      if (ready && enabled && supported && state.visible)
-        slot.dataset.liveActive = "true";
+      if (live) slot.dataset.liveActive = "true";
       else delete slot.dataset.liveActive;
       if (state.visible) invalidate.current();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
-    };
-    const inventory = (event: Event) => {
-      const detail = (event as CustomEvent<{ sale: number; stock: number[] }>)
-        .detail;
-      if (!detail) return;
-      if (detail.sale > sequence.current.sale)
-        sequence.current.saleAt = performance.now();
-      sequence.current.sale = detail.sale;
-      sequence.current.stock = detail.stock;
-      invalidate.current();
     };
     refresh.current = schedule;
     update();
@@ -200,18 +128,14 @@ export default function StudioWorkbench() {
     window.addEventListener("resize", schedule);
     window.addEventListener("hashchange", schedule);
     document.addEventListener("visibilitychange", schedule);
-    window.addEventListener("portfolio:inventory", inventory);
     return () => {
       cancelAnimationFrame(frame);
-      fade?.cancel();
-      if (previousSlot) delete previousSlot.dataset.liveActive;
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("hashchange", schedule);
       document.removeEventListener("visibilitychange", schedule);
-      window.removeEventListener("portfolio:inventory", inventory);
     };
-  }, [enabled, supported, ready, guide.open, reduced]);
+  }, [ready, enabled, supported, guide.open]);
   const select = useCallback(
     (topic: Topic) => {
       rememberProjectOrigin(topic);
@@ -235,7 +159,11 @@ export default function StudioWorkbench() {
           <i /> SAIKIRAN KOTICHINTALA / INTERACTIVE WORKBENCH
         </span>
         <button
-          onClick={() => setEnabled(!enabled)}
+          onClick={() => {
+            setReady(false);
+            sequence.current.skipEntrance = true;
+            setEnabled(!enabled);
+          }}
           disabled={!supported}
           aria-pressed={enabled && supported}
         >
@@ -252,29 +180,19 @@ export default function StudioWorkbench() {
           priority
           sizes="(max-width:760px) 100vw, 55vw"
         />
-      </div>
-      <button className="text-link slot-speech" onClick={() => guide.launch()}>
-        What are you trying to build? <ArrowUpRight size={13} />
-      </button>
-      <div className="desk-objects">
-        {objects.map(({ topic, label, icon: Icon }) => (
-          <button key={topic} onClick={() => select(topic)}>
-            <Icon size={16} />
-            <span>{label}</span>
-            <ArrowUpRight size={12} />
-          </button>
-        ))}
-      </div>
-      {supported &&
-        enabled &&
-        createPortal(
+        {supported && enabled && (
           <div
             ref={layer}
-            className="main-sequence-canvas"
+            className="main-sequence-canvas hero-scene"
             data-shared-main-canvas="true"
           >
             <Boundary onError={onFailure}>
               <Scene
+                computerOn={computerOn}
+                onComputerToggle={toggleComputer}
+                cameraShot={cameraShot}
+                lampOn={lampOn}
+                onLampToggle={toggleLamp}
                 phase={guide.phase}
                 topic={guide.topic}
                 sequence={sequence}
@@ -286,12 +204,47 @@ export default function StudioWorkbench() {
                 registerInvalidate={registerInvalidate}
               />
             </Boundary>
-            <button className="sequence-speech" onClick={() => guide.launch()}>
-              What are you trying to build? <ArrowUpRight size={13} />
-            </button>
-          </div>,
-          document.body,
+          </div>
         )}
+      </div>
+      <button className="text-link slot-speech" onClick={() => guide.launch()}>
+        What are you trying to build? <ArrowUpRight size={13} />
+      </button>
+      <button
+        className="text-link lamp-toggle"
+        aria-pressed={lampOn}
+        disabled={!supported || !enabled}
+        onClick={toggleLamp}
+      >
+        <Sun size={14} />
+        {lampOn ? "Turn lamp off" : "Light the lamp"}
+      </button>
+      <button
+        className="text-link camera-trigger"
+        disabled={!supported || !enabled}
+        onClick={() => setCameraShot((value) => value + 1)}
+      >
+        <Camera size={14} />
+        Try camera flash
+      </button>
+      <button
+        className="text-link display-toggle"
+        aria-pressed={computerOn}
+        disabled={!supported || !enabled}
+        onClick={toggleComputer}
+      >
+        <Monitor size={14} />
+        {computerOn ? "Turn display off" : "Turn display on"}
+      </button>
+      <div className="desk-objects">
+        {objects.map(({ topic, label, icon: Icon }) => (
+          <button key={topic} onClick={() => select(topic)}>
+            <Icon size={16} />
+            <span>{label}</span>
+            <ArrowUpRight size={12} />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

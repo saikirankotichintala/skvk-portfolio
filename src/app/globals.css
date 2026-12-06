@@ -2682,7 +2682,7 @@ h3 {
 
 /* Progressive scroll motion: fully readable without JavaScript. */
 [data-scroll-state="pending"] {
-  opacity: 0.7;
+  opacity: 1;
 }
 .cover-parallax {
   position: absolute;
@@ -3395,24 +3395,501 @@ h3 {
 /* Keep complete project compositions inside frames with their native ratio. */
 .generated-cover,
 .case-page > .artwork.generated-cover {
-  width:100%;
-  height:auto;
-  aspect-ratio:4 / 3;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
 }
 .generated-cover .cover-parallax {
-  inset:0;
-  transform:none !important;
-  will-change:auto;
+  inset: 0;
+  transform: none !important;
+  will-change: auto;
 }
 .generated-cover img {
-  object-fit:contain !important;
-  object-position:center;
+  object-fit: contain !important;
+  object-position: center;
 }
-.project-row:hover .generated-cover img { transform:none; }
+.project-row:hover .generated-cover img {
+  transform: none;
+}
 .choreography-hero .studio-viewport,
 .sequence-slot .studio-viewport {
-  height:auto;
-  min-height:0;
-  aspect-ratio:350 / 219;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 350 / 219;
 }
-.sequence-poster { object-fit:contain; object-position:center; }
+.sequence-poster {
+  object-fit: contain;
+  object-position: center;
+}
+.lamp-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 14px;
+  font-size: 12px;
+}
+.lamp-toggle[aria-pressed="true"] {
+  color: #ffc578;
+}
+.lamp-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.camera-trigger,
+.display-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 14px;
+  font-size: 12px;
+}
+.camera-trigger:disabled,
+.display-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.display-toggle[aria-pressed="true"] {
+  color: #9fbdb1;
+}
+
+/* Feedback belongs to controls; reading text stays quiet. */
+@media (hover: hover) and (pointer: fine) {
+  :where(a, button:not(:disabled)):hover {
+    text-shadow: 0 0 10px rgb(230 139 80 / 24%);
+  }
+  a:not(.primary):not(.secondary):not(.project-cover-link):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+}
+:where(a, button:not(:disabled)):focus-visible {
+  text-shadow: 0 0 10px rgb(230 139 80 / 24%);
+}
+
+.selected-work-layout {
+  display: block;
+}
+.project-index.polished-projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px 32px;
+  perspective: none;
+}
+.polished-projects .scroll-project {
+  transform: none !important;
+  min-height: 0;
+  will-change: auto;
+}
+.polished-projects .project-depth-number {
+  display: none;
+}
+.polished-projects .project-row {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.polished-projects .project-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0 0;
+}
+.polished-projects .project-copy p {
+  flex: 1;
+}
+.polished-projects .project-actions {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.contact-section.scroll-contact {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+}
+.contact-guide {
+  max-width: 330px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.contact-guide img {
+  display: block;
+  border-radius: 18px;
+  margin-bottom: 24px;
+}
+.contact-guide h3 {
+  margin: 14px 0 10px;
+  font-size: 24px;
+}
+.contact-guide p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.contact-guide .secondary {
+  margin-top: 12px;
+}
+.guide-dock.compact-guide-dock {
+  width: auto;
+  max-width: calc(100vw - 32px);
+  right: 20px;
+  bottom: 20px;
+  padding: 10px 14px 10px 10px;
+  display: grid;
+  grid-template-columns: 48px auto;
+  gap: 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px #0003;
+}
+.compact-guide-dock .guide-model {
+  grid-row: 1 / 3;
+  width: 48px;
+  height: 48px;
+  position: static;
+  pointer-events: none;
+}
+.compact-guide-dock .guide-model img {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.compact-guide-dock .chat-launcher {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  justify-content: flex-start;
+}
+.compact-guide-dock .guide-disclosure {
+  font-size: 8px;
+  margin: 0;
+  text-align: left;
+}
+.chat-panel {
+  max-height: 100dvh;
+}
+.chat-composer input {
+  min-width: 0;
+  font-size: 16px;
+}
+.chat-header button,
+.chat-composer button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.chat-actions button,
+.chat-actions a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .project-index.polished-projects {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .contact-section.scroll-contact {
+    grid-template-columns: 1fr;
+  }
+  .contact-guide {
+    max-width: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px;
+  }
+  .contact-guide img {
+    width: 64px;
+    height: 64px;
+    margin: 0;
+  }
+  .contact-guide h3 {
+    font-size: 20px;
+  }
+  .project-actions a,
+  .desk-objects button,
+  .lamp-toggle,
+  .camera-trigger,
+  .display-toggle {
+    min-height: 44px;
+  }
+  .lamp-toggle,
+  .camera-trigger,
+  .display-toggle {
+    font-size: 13px;
+    padding: 8px;
+    margin: 0 6px 6px 0;
+  }
+  .desk-objects {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .desk-objects button {
+    padding: 10px 12px;
+  }
+  .chat-panel {
+    width: 100%;
+    max-width: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .compact-guide-dock .chat-launcher {
+    min-height: 32px;
+  }
+}
+.main-sequence-canvas.hero-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  transition: opacity 0.2s ease;
+}
+.choreography-hero [data-live-active="true"] + .slot-speech {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-sequence-canvas.hero-scene {
+    transition: none;
+  }
+}
+.polished-projects .project-copy p {
+  font-size: 14px;
+  line-height: 1.75;
+}
+@media (max-width: 760px) {
+  .polished-projects .project-copy p,
+  .service-grid p,
+  .about-copy p,
+  .experience p,
+  .contact-section p {
+    font-size: 15px;
+    line-height: 1.75;
+  }
+}
+
+/* Rink’s uses the original live brick-built rig, with a stable loading frame. */
+.guide-dock.live-model-dock {
+  grid-template-columns: 88px auto;
+  padding: 6px 14px 6px 6px;
+}
+.guide-dock.live-model-dock .guide-model,
+.guide-dock.live-model-dock.model-loading .guide-model {
+  position: relative;
+  width: 88px;
+  height: 118px;
+  pointer-events: auto;
+}
+.guide-live-scene {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.2s ease;
+}
+.live-model-dock .guide-model-placeholder {
+  place-items: center;
+  padding: 8px;
+}
+.live-model-dock .guide-model img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+.live-model-dock .chat-launcher {
+  align-self: end;
+  min-height: 44px;
+}
+.live-model-dock .guide-disclosure {
+  align-self: start;
+}
+@media (max-width: 760px) {
+  .guide-dock.live-model-dock {
+    grid-template-columns: 72px auto;
+    right: 12px;
+    bottom: 12px;
+  }
+  .guide-dock.live-model-dock .guide-model,
+  .guide-dock.live-model-dock.model-loading .guide-model {
+    width: 72px;
+    height: 96px;
+  }
+  .live-model-dock .guide-model img {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-live-scene {
+    transition: none;
+  }
+}
+
+/* Floating character: no panel, image badge, or rectangular backdrop. */
+.guide-dock.compact-guide-dock.live-model-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 140px;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.guide-dock.live-model-dock .guide-model,
+.guide-dock.live-model-dock.model-loading .guide-model {
+  width: 128px;
+  height: 168px;
+  background: transparent;
+}
+.live-model-dock .chat-launcher {
+  align-self: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.live-model-dock .guide-disclosure {
+  align-self: center;
+  text-align: center;
+  font-size: 8px;
+}
+@media (max-width: 760px) {
+  .guide-dock.compact-guide-dock.live-model-dock {
+    width: 112px;
+  }
+  .guide-dock.live-model-dock .guide-model,
+  .guide-dock.live-model-dock.model-loading .guide-model {
+    width: 104px;
+    height: 138px;
+  }
+}
+
+/* Only the launcher text receives a card; the character remains transparent. */
+.guide-text-card {
+  width: 100%;
+  padding: 2px 10px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 20%);
+  text-align: center;
+}
+.live-model-dock .guide-text-card .chat-launcher {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+}
+.live-model-dock .guide-text-card .guide-disclosure {
+  display: block;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+/* Continuous section rhythm: no nested motion or sudden colour bands. */
+:root {
+  --section-space: clamp(48px, 6vw, 80px);
+}
+.hero {
+  padding-bottom: calc(var(--section-space) / 2);
+}
+.work {
+  padding-top: calc(var(--section-space) / 2);
+  padding-bottom: var(--section-space);
+}
+.services-section {
+  padding-block: var(--section-space);
+  border-block: 0;
+  background: linear-gradient(
+    180deg,
+    var(--bg) 0%,
+    var(--surface) 22%,
+    var(--surface) 78%,
+    var(--bg) 100%
+  );
+}
+.about-section {
+  padding-block: var(--section-space);
+}
+.contact-section {
+  margin-bottom: var(--section-space);
+}
+.section-heading {
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+.section-heading[data-scroll-state="pending"]:after,
+.section-heading[data-scroll-state="revealed"]:after {
+  transform: none;
+  opacity: 1;
+  animation: none;
+}
+
+/* Continuous scroll flow: stable outer geometry, calm reading zone. */
+.scroll-flow {
+  min-width: 0;
+}
+.scroll-flow-content {
+  min-width: 0;
+}
+.section-heading.scroll-flow {
+  display: block;
+}
+.section-heading > .scroll-flow-content {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 30px;
+}
+.section-heading > .scroll-flow-content > p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 0;
+  max-width: 380px;
+}
+.polished-projects .project-row > .scroll-flow-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.service-grid article .scroll-flow-content > svg {
+  color: var(--orange);
+  margin-bottom: 25px;
+}
+.contact-section.scroll-contact:has(> .contact-flow) {
+  display: block;
+}
+.contact-section > .contact-flow {
+  max-width: none;
+}
+.contact-flow > .scroll-flow-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  gap: 36px;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .section-heading > .scroll-flow-content {
+    display: block;
+  }
+  .section-heading > .scroll-flow-content > p {
+    margin-top: 20px;
+    font-size: 14px;
+  }
+  .contact-flow > .scroll-flow-content {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-flow-content {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
